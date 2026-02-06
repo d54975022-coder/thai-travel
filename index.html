@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>HUNZ的旅遊數位APP工具 - 泰國 12 天</title>
+    
+    <!-- iPhone Web App Meta Tags (PWA 核心設定) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="HUNZ泰國遊">
+    
+    <!-- App Icon (泰國國旗圖示) -->
+    <link rel="apple-touch-icon" href="https://api.iconify.design/twemoji:flag-thailand.svg">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .card-shadow { box-shadow: 0 8px 30px rgba(0,0,0,0.04); }
+        .active-tab { background-color: #0071e3; color: white; box-shadow: 0 4px 12px rgba(0,113,227,0.3); }
+        .footer-active { color: #0071e3; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .input-focus:focus { outline: none; border-color: #0071e3; ring: 2px; ring-color: #0071e3; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        #day-tabs { scroll-behavior: smooth; }
+        #pwa-guide { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 350px; z-index: 1000; }
+    </style>
+</head>
+<body class="pb-32">
+
+    <!-- iOS PWA 安裝導引 -->
+    <div id="pwa-guide" class="hidden glass rounded-3xl p-5 card-shadow border-2 border-blue-500 fade-in text-left">
+        <div class="flex items-start gap-4">
+            <div class="text-3xl">📱</div>
+            <div class="flex-1">
+                <p class="font-bold text-sm mb-1 text-blue-600">將 HUNZ 安裝為 APP</p>
+                <p class="text-[10px] text-gray-500 leading-tight">點擊 Safari 底部的 <span class="bg-gray-100 p-0.5 rounded text-blue-600 font-bold">分享 ⇧</span> 然後選擇 <span class="font-bold">「加入主畫面」</span>。資料將同步儲存！</p>
+            </div>
+            <button onclick="document.getElementById('pwa-guide').remove()" class="text-gray-300 p-1">✕</button>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <div id="main-app" class="p-6 max-w-md mx-auto">
+        
+        <!-- Tab 1: 行程規劃 -->
+        <div id="view-itinerary" class="tab-content">
+            <div class="flex justify-between items-start mb-6 text-left">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-blue-600 flex items-center gap-2">
+                        HUNZ 泰國遊 🇹🇭
+                        <span id="cloud-status" class="text-[8px] bg-white px-2 py-0.5 rounded-full border border-gray-100 text-gray-400 font-normal">🟡 連線中...</span>
+                    </h1>
+                    <p class="text-gray-500 text-sm" id="itinerary-summary">正在同步雲端資料...</p>
+                </div>
+                <button onclick="toggleAddModal()" class="w-10 h-10 bg-black text-white rounded-full flex items-center justify-center shadow-lg active:scale-90 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 mb-4">
+                <button onclick="prevDay()" id="prev-day-btn" class="w-10 h-10 shrink-0 glass rounded-full flex items-center justify-center shadow-sm disabled:opacity-20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <div class="flex-1 flex items-center space-x-2 no-scrollbar overflow-x-auto pb-1" id="day-tabs"></div>
+                <button onclick="nextDay()" id="next-day-btn" class="w-10 h-10 shrink-0 glass rounded-full flex items-center justify-center shadow-sm disabled:opacity-20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4 mb-8">
+                <div class="glass rounded-2xl p-4 flex items-center justify-between border-blue-100 border shadow-sm">
+                    <div class="text-left">
+                        <label class="text-[8px] font-bold text-gray-400 uppercase block mb-1">當前日期</label>
+                        <input type="date" id="current-day-date" onchange="updateDayDate(this.value)" class="bg-transparent font-semibold text-sm focus:outline-none">
+                    </div>
+                    <div class="text-right">
+                        <span id="current-day-label" class="text-xs font-bold text-blue-500 bg-blue-50 px-3 py-1 rounded-full uppercase">Day 1</span>
+                    </div>
+                </div>
+
+                <div id="hotel-card" class="bg-white rounded-3xl p-5 card-shadow border border-gray-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4"><button onclick="toggleHotelModal()" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">編輯飯店</button></div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="text-xl">🏨</span>
+                        <div class="text-left">
+                            <p class="text-[8px] font-bold text-gray-400 uppercase tracking-widest">今日下榻飯店</p>
+                            <h2 id="display-hotel-name" class="font-bold text-lg text-gray-800 leading-tight">尚未設定</h2>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 text-center">
+                        <button id="btn-hotel-map" class="flex-1 bg-gray-50 py-2 rounded-xl text-[11px] font-bold text-gray-600 border border-gray-100">📍 地圖導航</button>
+                        <button id="btn-hotel-driver" class="flex-1 bg-gray-50 py-2 rounded-xl text-[11px] font-bold text-gray-600 border border-gray-100">🚕 給司機看</button>
+                    </div>
+                </div>
+            </div>
+            <div id="itinerary-container" class="space-y-6"></div>
+        </div>
+
+        <!-- Tab 2: 匯率計算機 -->
+        <div id="view-exchange" class="tab-content hidden fade-in">
+            <h1 class="text-2xl font-semibold tracking-tight mb-2 text-left">匯率計算機</h1>
+            <div class="glass rounded-2xl p-4 mb-6 border border-blue-100 flex items-center justify-between">
+                <div class="text-left">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-1 text-[8px]">自定義匯率 (1 THB = ? TWD)</label>
+                    <input type="number" id="custom-rate" step="0.0001" value="1.08" oninput="updateRate(this.value)" class="bg-transparent font-bold text-blue-600 focus:outline-none w-24 text-lg">
+                </div>
+                <div class="text-right"><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse inline-block"></div></div>
+            </div>
+            <div class="space-y-4">
+                <div class="glass rounded-3xl p-6 card-shadow border border-blue-50 text-left">
+                    <span class="font-bold text-lg block mb-4">泰銖 THB</span>
+                    <input type="number" id="input-thb" oninput="convertCurrency('THB')" placeholder="輸入金額" class="w-full bg-transparent text-4xl font-bold focus:outline-none mb-2">
+                    <p class="text-sm text-gray-400">≈ TWD <span id="res-twd" class="text-blue-500 font-semibold">0.00</span> 台幣</p>
+                </div>
+                <div class="flex justify-center -my-2 relative z-10"><div class="bg-white w-10 h-10 rounded-full shadow-md flex items-center justify-center border border-gray-100 text-blue-500 font-bold">⇌</div></div>
+                <div class="glass rounded-3xl p-6 card-shadow border border-gray-50 text-left">
+                    <span class="font-bold text-lg block mb-4">台幣 TWD</span>
+                    <input type="number" id="input-twd" oninput="convertCurrency('TWD')" placeholder="輸入金額" class="w-full bg-transparent text-4xl font-bold focus:outline-none mb-2">
+                    <p class="text-sm text-gray-400">≈ THB <span id="res-thb" class="text-blue-500 font-semibold">0.00</span> 泰銖</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: 費用紀錄 -->
+        <div id="view-expense" class="tab-content hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-semibold tracking-tight">費用紀錄</h1>
+                <div class="flex gap-2">
+                    <button onclick="openSheet()" class="text-[10px] font-bold text-white bg-green-600 px-3 py-2 rounded-xl">試算表</button>
+                    <button onclick="exportToSheet()" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-3 py-2 rounded-xl">導出</button>
+                </div>
+            </div>
+            <div class="glass rounded-3xl p-6 mb-6 card-shadow bg-black text-white text-left">
+                <p class="text-gray-400 text-[10px] uppercase tracking-widest mb-1 font-bold">總花費 (THB)</p>
+                <h2 id="total-expense" class="text-4xl font-bold">0</h2>
+                <div class="mt-4 flex justify-between text-[8px] text-gray-400 font-bold uppercase">
+                    <span>現金: <span id="cash-sum" class="text-white">0</span></span>
+                    <span>刷卡: <span id="card-sum" class="text-white">0</span></span>
+                </div>
+            </div>
+            <!-- 快速新增支出表單 -->
+            <div class="glass rounded-2xl p-4 mb-6 border-dashed border-2 border-gray-200 text-left">
+                <p id="expense-form-title" class="text-[8px] font-bold text-gray-400 mb-3 uppercase tracking-widest text-left">快速新增支出</p>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <input type="text" id="exp-item" placeholder="項目" class="bg-white p-3 rounded-xl text-sm border border-gray-100 focus:outline-none">
+                    <input type="number" id="exp-amount" placeholder="金額" class="bg-white p-3 rounded-xl text-sm border border-gray-100 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <input type="date" id="exp-date" class="bg-white p-3 rounded-xl text-[10px] border border-gray-100">
+                    <input type="time" id="exp-time" class="bg-white p-3 rounded-xl text-[10px] border border-gray-100">
+                </div>
+                <div class="mb-3"><input type="text" id="exp-note" placeholder="備註 (店名、內容)" class="w-full bg-white p-3 rounded-xl text-sm border border-gray-100 focus:outline-none"></div>
+                <div class="flex gap-2">
+                    <select id="exp-pay" class="flex-1 bg-white p-3 rounded-xl text-sm border border-gray-100 outline-none"><option value="Cash">現金</option><option value="Card">刷卡</option></select>
+                    <button onclick="saveExpense()" id="btn-save-expense" class="bg-blue-600 text-white px-8 rounded-xl font-bold active:scale-95 transition">加入</button>
+                    <button onclick="cancelExpenseEdit()" id="btn-cancel-expense" class="hidden bg-gray-100 text-gray-500 px-4 rounded-xl font-bold">取消</button>
+                </div>
+            </div>
+            <div id="expense-list" class="space-y-3"></div>
+        </div>
+
+    </div>
+
+    <!-- 底部導覽列 -->
+    <div class="fixed bottom-0 left-0 right-0 glass border-t border-gray-100 px-4 py-4 flex justify-around items-center z-50 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <button onclick="switchTab('itinerary')" id="foot-itinerary" class="flex flex-col items-center gap-1 footer-active transition-colors flex-1 text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+            <span class="text-[10px] font-bold uppercase">行程</span>
+        </button>
+        <button onclick="switchTab('exchange')" id="foot-exchange" class="flex flex-col items-center gap-1 text-gray-400 transition-colors flex-1 text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span class="text-[10px] font-bold uppercase">匯率</span>
+        </button>
+        <button onclick="switchTab('expense')" id="foot-expense" class="flex flex-col items-center gap-1 text-gray-400 transition-colors flex-1 text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            <span class="text-[10px] font-bold uppercase">費用</span>
+        </button>
+    </div>
+
+    <!-- 彈窗 -->
+    <div id="item-modal" class="fixed inset-0 bg-black/50 z-[100] hidden flex items-end sm:items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 fade-in text-left">
+            <div class="flex justify-between items-center mb-6"><h2 id="modal-title" class="text-xl font-bold text-[16px]">新增行程</h2><button onclick="toggleAddModal()" class="text-gray-400 p-2">✕</button></div>
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto no-scrollbar pb-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">開始時間</label><input type="text" id="form-start-time" placeholder="例如：09:00" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                    <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">結束時間</label><input type="text" id="form-end-time" placeholder="例如：11:30" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                </div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">景點名稱</label><input type="text" id="form-title" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">Google Maps 連結</label><input type="text" id="form-map" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">泰文地址</label><textarea id="form-local" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl h-20 resize-none"></textarea></div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">備註</label><input type="text" id="form-note" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                <button onclick="saveItem()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg">儲存並即時同步</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="hotel-modal" class="fixed inset-0 bg-black/50 z-[100] hidden flex items-end sm:items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 fade-in text-left">
+            <div class="flex justify-between items-center mb-6"><h2 class="text-xl font-bold text-[16px]">編輯飯店</h2><button onclick="toggleHotelModal()" class="text-gray-400 p-2">✕</button></div>
+            <div class="space-y-4">
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">名稱</label><input type="text" id="hotel-name" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">地圖</label><input type="text" id="hotel-map-query" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl"></div>
+                <div><label class="block text-[8px] font-bold text-gray-400 uppercase mb-1">泰文</label><textarea id="hotel-thai" class="w-full bg-white/50 border border-gray-200 p-3 rounded-xl h-24 resize-none"></textarea></div>
+                <button onclick="saveHotel()" class="w-full bg-black text-white py-4 rounded-2xl font-bold shadow-lg">儲存飯店資訊</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="driver-modal" class="fixed inset-0 bg-white z-[200] hidden p-8 flex flex-col justify-center items-center text-center">
+        <button onclick="closeDriver()" class="absolute top-10 right-10 text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+        <p class="text-gray-400 text-[10px] uppercase tracking-widest mb-4">請帶我去這裡</p>
+        <h2 id="modal-driver-title" class="text-2xl font-bold mb-8 text-blue-600 font-bold"></h2>
+        <div class="bg-gray-100 p-8 rounded-3xl w-full shadow-inner"><p id="modal-driver-local" class="text-4xl font-bold leading-tight break-words text-gray-800 font-bold text-center"></p></div>
+        <p class="mt-10 text-gray-400 font-medium italic text-xs">"Please turn on the meter, thank you!"</p>
+    </div>
+
+    <div id="delete-modal" class="fixed inset-0 bg-black/50 z-[200] hidden flex items-center justify-center p-4 text-center">
+        <div class="glass w-full max-w-[280px] rounded-3xl p-6 shadow-2xl">
+            <h2 class="text-lg font-bold mb-2">確定刪除？</h2>
+            <p class="text-[10px] text-gray-400 mb-6">此操作將永久移除紀錄。</p>
+            <div class="flex gap-3">
+                <button onclick="toggleDeleteModal()" class="flex-1 py-3 rounded-xl font-bold bg-gray-100 text-gray-600">取消</button>
+                <button id="btn-confirm-delete" class="flex-1 py-3 rounded-xl font-bold bg-red-500 text-white">刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="export-modal" class="fixed inset-0 bg-black/50 z-[200] hidden flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 text-center">
+            <h2 class="text-lg font-bold mb-4 text-[14px]">導出費用資料 (CSV)</h2>
+            <textarea id="export-text" readonly class="w-full h-40 bg-gray-50 p-3 rounded-xl text-[10px] font-mono border mb-4"></textarea>
+            <button onclick="copyAndOpen()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold mb-2 active:scale-95 transition">複製內容並開啟試算表</button>
+            <button onclick="toggleExportModal()" class="w-full bg-gray-100 text-gray-600 py-3 rounded-xl font-bold">返回</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase 設定 ---
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'hunz-thai-travel-2026';
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/17EZBlnuUIcRQDMKan4IsdG7Yuy6BEexY6beY0cJKO-0/edit?gid=0#gid=0";
+
+        window.travelApp = { db, auth, appId, user: null };
+
+        // --- 核心資料狀態 ---
+        let dayDates = { 1: '2026-02-21' };
+        let itineraryData = { 1: [] };
+        let hotelData = { 1: { name: '尚未設定', map: '', local: '' } };
+        let expenseData = [];
+        let EX_RATE = 1.08; 
+        let currentDay = 1;
+        let editingIndex = null;
+        let editingExpenseIndex = null;
+        let itemToDeleteInfo = { type: null, index: null };
+
+        // --- 雲端同步核心功能 ---
+        async function saveDataToCloud() {
+            if (!window.travelApp.user) return;
+            document.getElementById('cloud-status').innerText = '🟡 儲存中...';
+            try {
+                const userId = window.travelApp.user.uid;
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'travelData', 'main');
+                await setDoc(docRef, {
+                    dayDates, itineraryData, hotelData, expenseData, EX_RATE, lastUpdate: new Date().getTime()
+                });
+                document.getElementById('cloud-status').innerText = '🟢 已同步';
+            } catch (err) {
+                console.error(err);
+                document.getElementById('cloud-status').innerText = '🔴 儲存失敗';
+            }
+        }
+
+        async function loadDataFromCloud() {
+            if (!window.travelApp.user) return;
+            const userId = window.travelApp.user.uid;
+            const docRef = doc(db, 'artifacts', appId, 'users', userId, 'travelData', 'main');
+            try {
+                const snap = await getDoc(docRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    dayDates = data.dayDates || dayDates;
+                    itineraryData = data.itineraryData || itineraryData;
+                    hotelData = data.hotelData || hotelData;
+                    expenseData = data.expenseData || expenseData;
+                    EX_RATE = data.EX_RATE || EX_RATE;
+                    document.getElementById('custom-rate').value = EX_RATE;
+                }
+                // 初始化 12 天結構
+                for(let i=1; i<=12; i++) {
+                    if(!itineraryData[i]) itineraryData[i] = [];
+                    if(!hotelData[i]) hotelData[i] = { name: '尚未設定', map: '', local: '' };
+                    if(!dayDates[i]) {
+                        let prevDate = new Date(dayDates[i-1] || '2026-02-21');
+                        if (i > 1) {
+                            prevDate.setDate(prevDate.getDate() + 1);
+                            dayDates[i] = prevDate.toISOString().split('T')[0];
+                        }
+                    }
+                }
+                renderTabs(); renderHotel(); renderItinerary(); renderExpenses();
+                document.getElementById('itinerary-summary').innerText = "雲端同步已完成";
+            } catch (err) {
+                console.error("載入失敗:", err);
+            }
+        }
+
+        // --- 全域曝露函式 (供 HTML 點擊事件使用) ---
+        window.switchTab = (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('[id^="foot-"]').forEach(el => el.classList.replace('footer-active', 'text-gray-400'));
+            document.getElementById(`foot-${tabId}`).classList.replace('text-gray-400', 'footer-active');
+            if(tabId === 'expense') resetExpenseForm();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.switchDay = (day) => { currentDay = day; renderTabs(); renderHotel(); renderItinerary(); resetExpenseForm(); };
+        window.prevDay = () => { if(currentDay > 1) window.switchDay(currentDay - 1); };
+        window.nextDay = () => { if(currentDay < 12) window.switchDay(currentDay + 1); };
+        window.updateDayDate = (v) => { dayDates[currentDay] = v; renderTabs(); saveDataToCloud(); };
+        
+        window.toggleAddModal = () => { editingIndex = null; document.getElementById('modal-title').innerText = '新增行程'; document.getElementById('item-modal').classList.toggle('hidden'); };
+        window.toggleHotelModal = () => {
+            const h = hotelData[currentDay] || { name: '', map: '', local: '' };
+            document.getElementById('hotel-name').value = h.name; document.getElementById('hotel-map-query').value = h.map;
+            document.getElementById('hotel-thai').value = h.local; document.getElementById('hotel-modal').classList.toggle('hidden');
+        };
+
+        window.saveItem = () => {
+            const newItem = { 
+                startTime: document.getElementById('form-start-time').value, 
+                endTime: document.getElementById('form-end-time').value, 
+                title: document.getElementById('form-title').value, 
+                map: document.getElementById('form-map').value, 
+                local: document.getElementById('form-local').value, 
+                note: document.getElementById('form-note').value 
+            };
+            if (!newItem.title) return;
+            if (editingIndex !== null) itineraryData[currentDay][editingIndex] = newItem; else itineraryData[currentDay].push(newItem);
+            itineraryData[currentDay].sort((a,b) => (a.startTime||'99:99').localeCompare(b.startTime||'99:99'));
+            document.getElementById('item-modal').classList.add('hidden'); renderItinerary(); saveDataToCloud();
+        };
+
+        window.editItem = (index) => {
+            const item = itineraryData[currentDay][index]; editingIndex = index;
+            document.getElementById('modal-title').innerText = '編輯行程內容';
+            document.getElementById('form-start-time').value = item.startTime||''; document.getElementById('form-end-time').value = item.endTime||'';
+            document.getElementById('form-title').value = item.title; document.getElementById('form-map').value = item.map;
+            document.getElementById('form-local').value = item.local; document.getElementById('form-note').value = item.note;
+            document.getElementById('item-modal').classList.remove('hidden');
+        };
+
+        window.moveItem = (idx, dir) => {
+            const arr = itineraryData[currentDay]; const nIdx = idx + dir;
+            if (nIdx>=0 && nIdx<arr.length) { [arr[idx], arr[nIdx]] = [arr[nIdx], arr[idx]]; renderItinerary(); saveDataToCloud(); }
+        };
+
+        window.deleteItemAt = (index) => { itemToDeleteInfo = { type: 'itinerary', index }; document.getElementById('delete-modal').classList.remove('hidden'); document.getElementById('btn-confirm-delete').onclick = executeDelete; };
+        window.executeDelete = () => {
+            if (itemToDeleteInfo.type === 'expense') expenseData.splice(itemToDeleteInfo.index, 1); else itineraryData[currentDay].splice(itemToDeleteInfo.index, 1);
+            renderItinerary(); renderExpenses(); toggleDeleteModal(); saveDataToCloud();
+        };
+        window.toggleDeleteModal = () => document.getElementById('delete-modal').classList.add('hidden');
+
+        window.saveHotel = () => {
+            hotelData[currentDay] = { name: document.getElementById('hotel-name').value, map: document.getElementById('hotel-map-query').value, local: document.getElementById('hotel-thai').value };
+            document.getElementById('hotel-modal').classList.add('hidden'); renderHotel(); saveDataToCloud();
+        };
+
+        window.updateRate = (val) => { EX_RATE = parseFloat(val) || 1.08; saveDataToCloud(); convertCurrency('THB'); };
+        window.convertCurrency = (source) => {
+            const thbIn = document.getElementById('input-thb'); const twdIn = document.getElementById('input-twd');
+            if (source === 'THB') { document.getElementById('res-twd').innerText = ((parseFloat(thbIn.value) || 0) * EX_RATE).toFixed(2); }
+            else { document.getElementById('res-thb').innerText = ((parseFloat(twdIn.value) || 0) / EX_RATE).toFixed(2); }
+        };
+
+        window.openSheet = () => window.open(SHEET_URL, '_blank');
+        window.saveExpense = () => {
+            const item = document.getElementById('exp-item').value; const amount = parseFloat(document.getElementById('exp-amount').value);
+            const pay = document.getElementById('exp-pay').value; const date = document.getElementById('exp-date').value;
+            const time = document.getElementById('exp-time').value; const note = document.getElementById('exp-note').value;
+            if (!item || !amount || !date || !time) return;
+            const data = { item, amount, pay, date, time, note };
+            if (editingExpenseIndex !== null) expenseData[editingExpenseIndex] = data; else expenseData.push(data);
+            resetExpenseForm(); renderExpenses(); saveDataToCloud();
+        };
+
+        window.editExpense = (index) => {
+            const ex = expenseData[index]; editingExpenseIndex = index;
+            document.getElementById('exp-item').value = ex.item; document.getElementById('exp-amount').value = ex.amount;
+            document.getElementById('exp-pay').value = ex.pay; document.getElementById('exp-date').value = ex.date;
+            document.getElementById('exp-time').value = ex.time; document.getElementById('exp-note').value = ex.note || '';
+            document.getElementById('expense-form-title').innerText = '編輯支出明細';
+            document.getElementById('btn-save-expense').innerText = '更新';
+            document.getElementById('btn-cancel-expense').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.cancelExpenseEdit = () => resetExpenseForm();
+        window.deleteExpense = (index) => { itemToDeleteInfo = { type: 'expense', index }; document.getElementById('delete-modal').classList.remove('hidden'); document.getElementById('btn-confirm-delete').onclick = executeDelete; };
+        
+        window.exportToSheet = () => {
+            let csv = "日期,時間,項目,金額,支付方式,備註\n" + expenseData.map(e => `${e.date},${e.time},${e.item},${e.amount},${e.pay},${e.note||""}`).join("\n");
+            document.getElementById('export-text').value = csv; document.getElementById('export-modal').classList.toggle('hidden');
+        };
+        window.copyAndOpen = () => { document.getElementById('export-text').select(); document.execCommand('copy'); alert("資料已複製，即將開啟試算表！"); openSheet(); };
+        window.toggleExportModal = () => document.getElementById('export-modal').classList.toggle('hidden');
+        window.openDriver = (t, l) => { document.getElementById('modal-driver-title').innerText = t; document.getElementById('modal-driver-local').innerText = l; document.getElementById('driver-modal').classList.remove('hidden'); };
+        window.closeDriver = () => document.getElementById('driver-modal').classList.add('hidden');
+
+        // --- 內部輔助渲染函數 ---
+        function renderTabs() {
+            const container = document.getElementById('day-tabs');
+            container.innerHTML = Object.keys(dayDates).sort((a,b)=>a-b).map(day => {
+                const isActive = day == currentDay; const d = new Date(dayDates[day]);
+                return `<button onclick="switchDay(${day})" class="${isActive ? 'active-tab' : 'bg-white text-gray-500'} px-5 py-2 rounded-2xl text-sm font-medium transition-all shrink-0 flex flex-col items-center shadow-sm"><span class="text-[8px] opacity-70 uppercase font-bold">Day ${day}</span><span class="font-bold">${d.getMonth()+1}/${d.getDate()}</span></button>`;
+            }).join('');
+            document.getElementById('prev-day-btn').disabled = (currentDay == 1);
+            document.getElementById('next-day-btn').disabled = (currentDay == 12);
+            const activeTab = document.querySelector('.active-tab');
+            if(activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+        }
+
+        function renderHotel() {
+            const hotel = hotelData[currentDay] || { name: '尚未設定', map: '', local: '' };
+            document.getElementById('display-hotel-name').innerText = hotel.name;
+            const mapLink = getMapLink(hotel.map);
+            document.getElementById('btn-hotel-map').onclick = mapLink ? () => window.open(mapLink, '_blank') : null;
+            document.getElementById('btn-hotel-driver').onclick = hotel.local ? () => openDriver(hotel.name, hotel.local) : null;
+            document.getElementById('btn-hotel-map').className = mapLink ? "flex-1 bg-white border border-gray-100 py-2 rounded-xl text-[11px] font-bold shadow-sm active:bg-gray-50" : "flex-1 bg-gray-50 py-2 rounded-xl text-[11px] font-bold text-gray-300";
+            document.getElementById('btn-hotel-driver').className = hotel.local ? "flex-1 bg-white border border-gray-100 py-2 rounded-xl text-[11px] font-bold shadow-sm active:bg-gray-50" : "flex-1 bg-gray-50 py-2 rounded-xl text-[11px] font-bold text-gray-300";
+        }
+
+        function renderItinerary() {
+            const container = document.getElementById('itinerary-container'); const items = itineraryData[currentDay] || [];
+            if (items.length === 0) { container.innerHTML = `<div class="text-center py-20 text-gray-400 italic text-sm">今日暫無行程安排</div>`; return; }
+            container.innerHTML = items.map((item, index) => {
+                const mapLink = getMapLink(item.map);
+                return `<div class="relative pl-8 border-l-2 border-blue-200 fade-in mb-6 text-left">
+                    <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-blue-500 border-4 border-white shadow-sm"></div>
+                    <div class="glass rounded-2xl p-4 card-shadow">
+                        <div class="flex justify-between items-start mb-1 text-left">
+                            <span class="text-[8px] font-extrabold text-blue-500 uppercase tracking-widest">${item.startTime || '隨時'}</span>
+                            <div class="flex items-center gap-1">
+                                <div class="flex border rounded-lg mr-2 bg-gray-50">
+                                    <button onclick="moveItem(${index}, -1)" class="px-1.5 py-0.5 text-gray-400 ${index===0?'opacity-10':''}">▲</button>
+                                    <button onclick="moveItem(${index}, 1)" class="px-1.5 py-0.5 text-gray-400 ${index===items.length-1?'opacity-10':''}">▼</button>
+                                </div>
+                                <button onclick="editItem(${index})" class="text-gray-400 text-[10px] font-bold px-1.5 py-0.5 bg-gray-50 rounded">編輯</button>
+                                <button onclick="deleteItemAt(${index})" class="text-red-300 text-[10px] font-bold px-1.5 py-0.5 bg-red-50 rounded">刪除</button>
+                            </div>
+                        </div>
+                        <h3 class="font-bold text-xl text-gray-800 leading-tight mb-3 text-left">${item.title}</h3>
+                        <div class="flex gap-2 mb-3">
+                            <button onclick="window.open('${mapLink}', '_blank')" class="flex-1 bg-white border border-gray-100 py-2 rounded-xl text-[11px] font-bold shadow-sm active:bg-gray-50">📍 地圖</button>
+                            <button onclick="openDriver('${item.title}', '${item.local}')" class="flex-1 bg-white border border-gray-100 py-2 rounded-xl text-[11px] font-bold shadow-sm active:bg-gray-50">🚕 司機</button>
+                        </div>
+                        ${item.note ? `<div class="bg-blue-50 p-3 rounded-xl border border-blue-100/30 text-[11px] text-blue-700 font-medium leading-relaxed text-left">${item.note}</div>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderExpenses() {
+            const container = document.getElementById('expense-list');
+            let total = 0, cash = 0, card = 0;
+            expenseData.forEach((ex) => { total += ex.amount; if (ex.pay === 'Cash') cash += ex.amount; else card += ex.amount; });
+            container.innerHTML = expenseData.slice().reverse().map((ex, revIdx) => {
+                const idx = expenseData.length - 1 - revIdx;
+                return `<div class="glass p-4 rounded-2xl shadow-sm mb-3 text-left">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="text-left"><p class="font-bold text-sm text-gray-800">${ex.item}</p><p class="text-[10px] text-gray-400 font-bold">${ex.date} ${ex.time} · ${ex.pay}</p></div>
+                        <p class="font-bold text-blue-600">${ex.amount.toLocaleString()} <span class="text-[10px]">THB</span></p>
+                    </div>
+                    ${ex.note ? `<p class="text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg mb-2 italic border-l-2 border-gray-200 text-left">${ex.note}</p>` : ''}
+                    <div class="flex gap-2 border-t border-gray-100 pt-2 justify-end">
+                        <button onclick="editExpense(${idx})" class="text-[10px] font-bold text-gray-400 px-3 py-1 bg-gray-50 rounded-lg">編輯</button>
+                        <button onclick="deleteExpense(${idx})" class="text-[10px] font-bold text-red-300 px-3 py-1 bg-red-50 rounded-lg text-right">刪除</button>
+                    </div>
+                </div>`;
+            }).join('') || `<div class="text-center py-10 text-gray-300 italic text-sm font-medium">尚未記錄消費</div>`;
+            document.getElementById('total-expense').innerText = total.toLocaleString();
+            document.getElementById('cash-sum').innerText = cash.toLocaleString();
+            document.getElementById('card-sum').innerText = card.toLocaleString();
+        }
+
+        function resetExpenseForm() {
+            document.getElementById('exp-item').value = ''; document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-pay').value = 'Cash'; document.getElementById('exp-date').value = dayDates[currentDay] || '';
+            document.getElementById('exp-time').value = new Date().toTimeString().slice(0,5); document.getElementById('exp-note').value = '';
+            document.getElementById('expense-form-title').innerText = '快速新增支出';
+            document.getElementById('btn-save-expense').innerText = '加入';
+            document.getElementById('btn-cancel-expense').classList.add('hidden');
+            editingExpenseIndex = null;
+        }
+
+        function getMapLink(val) { if (!val) return null; return val.trim().toLowerCase().startsWith('http') ? val.trim() : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(val)}`; }
+
+        // --- 初始化與身分驗證 ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) { window.travelApp.user = user; loadDataFromCloud(); document.getElementById('cloud-status').innerText = '🟢 已連線'; }
+            else { document.getElementById('cloud-status').innerText = '🔴 未連線'; }
+        });
+
+        const startAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+            else await signInAnonymously(auth);
+        };
+
+        window.addEventListener('load', () => {
+            startAuth();
+            if (/iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase()) && !window.navigator.standalone) {
+                document.getElementById('pwa-guide').classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
